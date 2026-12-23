@@ -460,14 +460,6 @@ export default function App() {
           <div className="hero-grid-layout">
             {/* Left Column: Introduction & CTAs */}
             <div className="hero-main-col">
-              <div className="status-badge-wrapper">
-                <span className="pulse-indicator">
-                  <span className="pulse-dot"></span>
-                  <span className="pulse-ring"></span>
-                </span>
-                <span className="status-badge-text">Open to Full-Time SDE & AI/ML Roles</span>
-              </div>
-
               <h1 className="hero-heading">
                 Hi, I'm <span className="highlight-gradient">S Sriram</span>
               </h1>
@@ -1295,8 +1287,7 @@ export default function App() {
             <span className="section-kicker">06 . GET IN TOUCH</span>
             <h2 className="contact-main-title">Let's Build Something Exceptional</h2>
             <p className="contact-lead-text">
-              I'm open to full-time Software Engineering, Full-Stack, and AI/ML roles — on-site in Bangalore or Chennai, or remote.
-              Hiring, collaborating, or just curious about Snaptrace? I would love to hear from you.
+              Want to collaborate or ask about Snaptrace? I would love to hear from you.
             </p>
 
             <div className="contact-methods-grid">
