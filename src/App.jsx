@@ -238,6 +238,9 @@ export default function App() {
   }
 
   const [activeSection, setActiveSection] = useState('home');
+  const headingRef = useRef(null);
+  const navRef = useRef(null);
+  const [showName, setShowName] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
@@ -250,7 +253,16 @@ export default function App() {
   };
 
   useEffect(() => {
+    const updateName = () => {
+      const heading = headingRef.current.getBoundingClientRect();
+      setShowName(heading.bottom <= navRef.current.getBoundingClientRect().bottom);
+    };
+    const observer = new ResizeObserver(updateName);
+    observer.observe(headingRef.current);
+    observer.observe(navRef.current.parentElement);
+
     const handleScroll = () => {
+      updateName();
       setIsScrolled(window.scrollY > 40);
 
       const sections = ['home', ...navLinks.map((link) => link.id)];
@@ -299,6 +311,7 @@ export default function App() {
     window.addEventListener('scroll', handleScroll, { passive: true });
     window.addEventListener('popstate', handlePopState);
     return () => {
+      observer.disconnect();
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('popstate', handlePopState);
       if (handleLoad) window.removeEventListener('load', handleLoad);
@@ -345,7 +358,7 @@ export default function App() {
 
       {/* Floating Header */}
       <header className={`header-wrapper ${isScrolled ? 'header-scrolled' : ''}`}>
-        <nav className="header-nav">
+        <nav ref={navRef} className="header-nav">
           <a
             href="#"
             onClick={(e) => scrollToSection('home', e)}
@@ -359,7 +372,7 @@ export default function App() {
               width="38"
               height="38"
             />
-            <span className="brand-name">SRIRAM</span>
+            <span className="brand-name" aria-hidden={!showName}>Sriram</span>
           </a>
 
           {/* Desktop Navigation */}
@@ -460,7 +473,7 @@ export default function App() {
           <div className="hero-grid-layout">
             {/* Left Column: Introduction & CTAs */}
             <div className="hero-main-col">
-              <h1 className="hero-heading">
+              <h1 ref={headingRef} className="hero-heading">
                 Hi, I'm <span className="highlight-gradient">S Sriram</span>
               </h1>
 
@@ -1214,10 +1227,10 @@ export default function App() {
 
           <div className="education-grid">
             <article className="education-card">
+              <img className="campus-photo" src={asset('vit-chennai-campus.jpg')}
+                alt="Aerial view of VIT Chennai campus" width="2560" height="1705" loading="lazy" />
               <div className="education-card-head">
-                <div className="domain-icon-wrapper">
-                  <Icons.GradCap />
-                </div>
+                <img className="education-logo" src={asset('VIT Chennai logo.png')} alt="VIT Chennai logo" width="56" height="56" />
                 <span className="tenure-badge"><span>Sep 2021 – Apr 2025</span></span>
               </div>
               <h3 className="education-degree">B.Tech, Computer Science & Engineering</h3>
@@ -1244,23 +1257,13 @@ export default function App() {
             </article>
 
             <div className="credentials-stack">
-              <article className="highlight-pill-card">
-                <div className="highlight-icon">
-                  <Icons.GradCap />
-                </div>
+              <article className="highlight-pill-card school-card">
+                <img className="campus-photo" src={asset('adhyapana-campus.jpg')}
+                  alt="Entrance to Adhyapana School in Madurai" width="632" height="316" loading="lazy" />
+                <img className="education-logo school-logo" src={asset('adhyapana-logo.png')} alt="Adhyapana School logo" width="56" height="56" />
                 <div className="highlight-details">
                   <h4>Adhyapana School, CBSE</h4>
                   <p>Class XII: 78.6% · Class X: 78.6%</p>
-                </div>
-              </article>
-
-              <article className="highlight-pill-card">
-                <div className="highlight-icon">
-                  <Icons.Globe />
-                </div>
-                <div className="highlight-details">
-                  <h4>2 Live AI Platforms Shipped</h4>
-                  <p>Frontend for intellihires.in and ai.intellirecruits.com — used for real candidate assessments and AI interviews.</p>
                 </div>
               </article>
 

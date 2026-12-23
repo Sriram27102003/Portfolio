@@ -124,6 +124,16 @@
   background: var(--bg-secondary);
 }
 
+.brand-name[aria-hidden="true"] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .brand-name { transition: opacity .18s, transform .18s, visibility .18s; }
+}
+
 .brand-name {
   font-family: var(--font-heading);
   font-weight: 700;
@@ -1516,7 +1526,25 @@
   box-shadow: 0 12px 30px -8px rgba(var(--accent-rgb), 0.12);
 }
 
+.education-logo {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  padding: 5px;
+  border-radius: var(--radius-md);
+  background: #fff;
+  object-fit: contain;
+}
+
+.school-logo {
+  /* The school monogram occupies the left end of the wordmark. */
+  object-fit: cover;
+  object-position: left;
+}
+
 .education-card-head {
+  flex-wrap: wrap;
+  gap: .5rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2560,6 +2588,32 @@
   .header-actions .talk-pill-btn { padding: 0; width: 44px; height: 44px; justify-content: center; }
 }
 
-@media (max-width: 400px) {
-  .brand-name { display: none; }
+@media (max-width: 360px) {
+  .brand-logo { gap: .3rem; }
+  .brand-name { font-size: .9rem; letter-spacing: 0; }
+}
+
+.campus-photo {
+  display: block;
+  width: 100%;
+  height: clamp(140px, 18vw, 225px);
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+
+.education-card .campus-photo {
+  margin-bottom: 1.25rem;
+  object-position: center 60%;
+}
+
+.credentials-stack .school-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+}
+
+.school-card .campus-photo {
+  grid-column: 1 / -1;
+  object-position: center 40%;
 }
