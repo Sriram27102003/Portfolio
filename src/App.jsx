@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import React, { useState, useEffect, useRef } from 'react';
 import './App.css';
 
@@ -174,6 +175,68 @@ const setUrlHash = (id, mode) => {
 };
 
 export default function App() {
+  const [darkMode, setDarkMode] = useState(() => document.documentElement.dataset.theme === 'dark');
+
+  const drag = useRef(null);
+  const skipClick = useRef(false);
+
+  function startDrag(e) {
+    if (!e.isPrimary || e.button !== 0) return;
+    const button = e.currentTarget;
+    skipClick.current = false;
+    button.setPointerCapture(e.pointerId);
+    const track = button.querySelector('.theme-sky');
+    drag.current = { id: e.pointerId, x: e.clientX, range: track.offsetWidth - track.offsetHeight };
+    button.dataset.dragging = 'true';
+  }
+
+  function moveDrag(e) {
+    const d = drag.current;
+    if (d?.id !== e.pointerId) return;
+    const dx = e.clientX - d.x;
+    if (d.position == null && Math.abs(dx) < 3) return;
+    d.position = Math.min(1, Math.max(0, Number(darkMode) + dx / d.range));
+    e.currentTarget.style.setProperty('--position', d.position);
+  }
+
+  function endDrag(e) {
+    const d = drag.current;
+    if (d?.id !== e.pointerId) return;
+    drag.current = null;
+    const button = e.currentTarget;
+    delete button.dataset.dragging;
+    button.style.removeProperty('--position');
+    if (e.type === 'pointerup' && d.position != null) {
+      skipClick.current = true;
+      if ((d.position >= 0.5) !== darkMode) toggleTheme(button);
+    }
+  }
+
+  function toggleTheme(button) {
+    if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      applyTheme();
+      return;
+    }
+    const rect = button.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const root = document.documentElement;
+    root.style.setProperty('--reveal-origin', x + 'px ' + y + 'px');
+    root.style.setProperty('--reveal-radius', Math.ceil(radius) + 'px');
+    document.startViewTransition(() => flushSync(applyTheme));
+  }
+
+  function applyTheme() {
+    const theme = darkMode ? 'light' : 'dark';
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]').content = darkMode ? '#F3EEE3' : '#0B0B0C';
+    setDarkMode(!darkMode);
+    try {
+      localStorage.setItem('portfolio-theme', theme);
+    } catch { /* Keep the current selection for this page. */ }
+  }
+
   const [activeSection, setActiveSection] = useState('home');
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -317,8 +380,35 @@ export default function App() {
 
           {/* Header Action Button */}
           <div className="header-actions">
+            <button type="button" className="theme-toggle"
+              onPointerDown={startDrag} onPointerMove={moveDrag}
+              onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag}
+              onClick={e => {
+                if (!skipClick.current || e.detail === 0) toggleTheme(e.currentTarget);
+                skipClick.current = false;
+              }}
+              aria-label="Dark mode" aria-pressed={darkMode}
+              title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}>
+              <span className="theme-sky" aria-hidden="true">
+                <svg preserveAspectRatio="none" viewBox="0 0 100 40" width="100%" height="100%" fill="#f5fcff">
+                  <g className="sky-clouds">
+                    <path opacity=".52" d="M0 38Q14 26 32 31Q40 16 54 22Q60 13 71 15Q74 10 81 11Q82 2 91 0H100V40H0Z" />
+                    <path d="M0 40Q12 34 24 37Q31 30 38 32Q46 24 56 30Q60 28 64 29Q70 23 77 25Q79 19 84 18Q87 7 100 4V40Z" />
+                  </g>
+                  <g className="sky-stars">
+                    <path d="M22 4q.5 3 3 4-2.5 1-3 4-.5-3-3-4 2.5-1 3-4M55 10q.5 3 3 3-2.5 1-3 3-.5-2-3-3 2.5 0 3-3M44 28l1 1 1 1-2 2-2-2z" />
+                    <circle cx="12" cy="14" r=".9" /><circle cx="23" cy="19" r=".8" />
+                    <circle cx="16" cy="29" r=".6" /><circle cx="24" cy="33" r=".7" />
+                    <circle cx="39" cy="21" r=".6" /><circle cx="43" cy="11" r=".7" />
+                    <circle cx="53" cy="24" r=".8" /><circle cx="13" cy="31" r=".5" />
+                  </g>
+                </svg>
+                <span className="sky-orb" />
+              </span>
+            </button>
             <a
               href={RESUME_URL}
+              aria-label="Resume"
               target="_blank"
               rel="noopener noreferrer"
               className="talk-pill-btn"
@@ -383,7 +473,7 @@ export default function App() {
               </h1>
 
               <div className="hero-role-strip">
-                <span className="role-tag">Software Developer</span>
+                <span className="role-tag">Associate Software Engineer</span>
                 <span className="role-separator">•</span>
                 <span className="role-tag">Full-Stack</span>
                 <span className="role-separator">•</span>
@@ -391,9 +481,9 @@ export default function App() {
               </div>
 
               <p className="hero-summary">
-                B.Tech Computer Science graduate from <strong>VIT Chennai</strong> (AI & Robotics). I ship production
-                software end to end — currently as a <strong>Software Developer at AJSolutions</strong>, delivering enterprise
-                SaaS for clients, and co-building <strong>Snaptrace (Unit3A)</strong>, an AI face-matching platform that
+                I’m an <strong>Associate Software Engineer at Plasmatic</strong> and a Computer Science graduate
+                from <strong>VIT Chennai</strong> (AI & Robotics). I also co-build
+                {' '}<strong>Snaptrace (Unit3A)</strong>, an AI face-matching platform that
                 delivers wedding photos to guests in seconds.
               </p>
 
@@ -430,7 +520,7 @@ export default function App() {
                 </div>
                 <div className="hero-stat">
                   <dt>Industry roles</dt>
-                  <dd>2</dd>
+                  <dd>3</dd>
                 </div>
                 <div className="hero-stat">
                   <dt>B.Tech CSE</dt>
@@ -457,66 +547,14 @@ export default function App() {
               </div>
             </div>
 
-            {/* Right Column: Interactive Code Console Showcase */}
-            <div className="hero-visual-col" aria-hidden="true">
-              <div className="code-window-card">
-                <div className="window-header">
-                  <div className="window-controls">
-                    <span className="control-dot dot-red"></span>
-                    <span className="control-dot dot-yellow"></span>
-                    <span className="control-dot dot-green"></span>
-                  </div>
-                  <div className="window-tab">
-                    <Icons.Code />
-                    <span>sriram_profile.ts</span>
-                  </div>
-                  <div className="window-actions">
-                    <span className="tab-badge">Active</span>
-                  </div>
-                </div>
-
-                <div className="window-body">
-                  <pre className="code-content">
-                    <code>
-                      <span className="tok-keyword">const</span> <span className="tok-var">engineer</span>: <span className="tok-type">Profile</span> = &#123;{'\n'}
-                      {'  '}<span className="tok-prop">name</span>: <span className="tok-string">"S Sriram"</span>,{'\n'}
-                      {'  '}<span className="tok-prop">education</span>: <span className="tok-string">"CSE (AI & Robotics) @ VIT Chennai"</span>,{'\n'}
-                      {'  '}<span className="tok-prop">currentRole</span>: <span className="tok-string">"Software Developer @ AJSolutions"</span>,{'\n'}
-                      {'  '}<span className="tok-prop">venture</span>: <span className="tok-string">"Co-builder @ Snaptrace (Unit3A)"</span>,{'\n'}
-                      {'  '}<span className="tok-prop">shipped</span>: [<span className="tok-string">"Snaptrace MVP"</span>, <span className="tok-string">"HRMS Platform"</span>],{'\n'}
-                      {'  '}<span className="tok-prop">focusStack</span>: &#91;{'\n'}
-                      {'    '}<span className="tok-string">"AWS Rekognition"</span>, <span className="tok-string">"React / Node.js"</span>,{'\n'}
-                      {'    '}<span className="tok-string">"Cloudflare R2"</span>, <span className="tok-string">"sharp / OpenCV"</span>{'\n'}
-                      {'  '}&#93;,{'\n'}
-                      {'  '}<span className="tok-prop">openForWork</span>: <span className="tok-bool">true</span>,{'\n'}
-                      {'  '}<span className="tok-prop">motto</span>: <span className="tok-string">"Scan. Smile. Find your memories 📸"</span>{'\n'}
-                      &#125;;
-                    </code>
-                  </pre>
-                </div>
-
-                {/* Floating Metric Badges */}
-                <div className="floating-metric-card metric-left">
-                  <div className="metric-logo-wrap">
-                    <img src={asset('VIT Chennai logo.png')} alt="" width="40" height="40" />
-                  </div>
-                  <div className="metric-info">
-                    <span className="metric-title">VIT Chennai</span>
-                    <span className="metric-subtitle">AI & Robotics Graduate</span>
-                  </div>
-                </div>
-
-                <div className="floating-metric-card metric-right">
-                  <div className="metric-logo-wrap">
-                    <img src={asset('Snaptrace Logo.png')} alt="" width="40" height="40" />
-                  </div>
-                  <div className="metric-info">
-                    <span className="metric-title">Snaptrace</span>
-                    <span className="metric-subtitle">Unit3A Co-Builder</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <img
+              className="hero-portrait"
+              src={asset('sriram-portrait.jpg')}
+              alt="S Sriram"
+              width="1086"
+              height="1448"
+              fetchPriority="high"
+            />
           </div>
         </section>
 
@@ -525,7 +563,7 @@ export default function App() {
             ========================================================= */}
         <section id="about" className="section-block">
           <div className="section-head">
-            <span className="section-kicker">// 01 . BACKGROUND</span>
+            <span className="section-kicker">01 . BACKGROUND</span>
             <h2 className="section-title">About Me</h2>
             <p className="section-desc">
               Bridging the gap between deep machine learning research, robotic hardware, and elegant user-facing web engineering.
@@ -615,7 +653,7 @@ export default function App() {
             ========================================================= */}
         <section id="experience" className="section-block">
           <div className="section-head">
-            <span className="section-kicker">// 02 . CAREER HISTORY</span>
+            <span className="section-kicker">02 . CAREER HISTORY</span>
             <h2 className="section-title">Work Experience</h2>
             <p className="section-desc">
               Hands-on engineering experience designing, integrating, and launching production-ready web products.
@@ -623,14 +661,44 @@ export default function App() {
           </div>
 
           <div className="experience-rail">
-            {/* Experience 1: AJSolutions */}
+            {/* Plasmatic */}
             <div className="timeline-node">
               <div className="timeline-marker">
                 <div className="marker-dot active-glow"></div>
                 <div className="marker-line"></div>
               </div>
 
-              <div className={`experience-card-content highlight-node ${expandedRoles.includes('ajsolutions') ? 'expanded' : ''}`}>
+              <div className="experience-card-content highlight-node">
+                <div className="experience-top-bar">
+                  <div className="experience-identity">
+                    <div className="company-logo-tile plasmatic-logo">
+                      <img src={asset('plasmatic.svg')} alt="Plasmatic logo" width="56" height="56" loading="lazy" />
+                    </div>
+                    <div>
+                      <div className="company-badge-row">
+                        <span className="company-name">Plasmatic</span>
+                        <span className="active-role-badge">Current Role</span>
+                      </div>
+                      <h3 className="role-title">Associate Software Engineer</h3>
+                    </div>
+                  </div>
+                  <div className="tenure-badge">December 2026 – Present</div>
+                </div>
+                <p className="experience-summary-text">
+                  I’ve started working on <a href="https://tinybrains.dev/">tinybrains.dev</a>, built on
+                  {' '}<a href="https://goplasmatic.io/">Orion</a>, Plasmatic’s platform for running backend services.
+                  Orion handles retries, rate limits, and monitoring so developers can focus on application logic.
+                </p>
+              </div>
+            </div>
+
+            {/* AJSolutions */}
+            <div className="timeline-node">
+              <div className="timeline-marker">
+                <div className="marker-dot"></div>
+                <div className="marker-line"></div>
+              </div>
+              <div className={`experience-card-content ${expandedRoles.includes('ajsolutions') ? 'expanded' : ''}`}>
                 <div className="experience-top-bar">
                   <div className="experience-identity">
                     <div className="company-logo-tile">
@@ -640,18 +708,17 @@ export default function App() {
                       <div className="company-badge-row">
                         <span className="company-name">AJSolutions</span>
                         <span className="work-mode-pill">Remote</span>
-                        <span className="active-role-badge">Current Role</span>
                       </div>
                       <h3 className="role-title">Software Developer</h3>
                     </div>
                   </div>
                   <div className="tenure-badge">
-                    <span>April 2026 – Present</span>
+                    <span>April 2026 – September 2026</span>
                   </div>
                 </div>
 
                 <p className="experience-summary-text">
-                  Sole engineer on three concurrent client products for MSMEs — owning technical proposals, architecture, deployment, and
+                  As the sole engineer on three concurrent client products for MSMEs, I handled technical proposals, architecture, deployment, and
                   third-party hardware integrations from requirements to production.
                 </p>
 
@@ -898,7 +965,7 @@ export default function App() {
             ========================================================= */}
         <section id="projects" className="section-block">
           <div className="section-head">
-            <span className="section-kicker">// 03 . FEATURED WORK</span>
+            <span className="section-kicker">03 . FEATURED WORK</span>
             <h2 className="section-title">Projects</h2>
             <p className="section-desc">
               Selected engineering work across AI platforms, enterprise SaaS, deep learning diagnostics, and autonomous robotics.
@@ -993,10 +1060,53 @@ export default function App() {
               </div>
             </div>
 
-            {/* Project 4: Lung Cancer Prediction */}
+            {/* Project 4: Sri Balagopalan Jewellary */}
             <div className="project-card-item">
               <div className="project-card-header">
                 <span className="project-serial">04</span>
+                <span className="project-category-badge">Client Project · Voice AI</span>
+              </div>
+              <h3 className="project-name">AI Calling Assistant</h3>
+              <p className="project-tagline">Sri Balagopalan Jewellary · Madurai</p>
+              <p className="project-description">
+                I connected Make.com, Twilio, and Notion to build an AI voice assistant that makes
+                outbound calls on behalf of the jewellery store.
+              </p>
+              <div className="project-chips-container">
+                <span className="p-chip">Make.com</span>
+                <span className="p-chip">Twilio</span>
+                <span className="p-chip">Notion</span>
+              </div>
+              <div className="project-card-footer">
+                <span className="project-status-note"><span className="status-dot-green"></span>Completed</span>
+              </div>
+            </div>
+
+            {/* Project 5: Alamaari Interiors */}
+            <div className="project-card-item">
+              <div className="project-card-header">
+                <span className="project-serial">05</span>
+                <span className="project-category-badge">Client Project · Messaging</span>
+              </div>
+              <h3 className="project-name">WhatsApp Flow Automation</h3>
+              <p className="project-tagline">Alamaari Interiors</p>
+              <p className="project-description">
+                I built an automated WhatsApp conversation flow for Alamaari Interiors that guides
+                customers through a sequence of messages in the chat.
+              </p>
+              <div className="project-chips-container">
+                <span className="p-chip">WhatsApp</span>
+                <span className="p-chip">Workflow Automation</span>
+              </div>
+              <div className="project-card-footer">
+                <span className="project-status-note"><span className="status-dot-green"></span>Completed</span>
+              </div>
+            </div>
+
+            {/* Project 6: Lung Cancer Prediction */}
+            <div className="project-card-item">
+              <div className="project-card-header">
+                <span className="project-serial">06</span>
                 <span className="project-category-badge">Deep Learning / Healthcare</span>
               </div>
               <h3 className="project-name">Lung Cancer Prediction</h3>
@@ -1025,10 +1135,10 @@ export default function App() {
               </div>
             </div>
 
-            {/* Project 5: Autonomous Drone Tracking */}
+            {/* Project 7: Autonomous Drone Tracking */}
             <div className="project-card-item">
               <div className="project-card-header">
-                <span className="project-serial">05</span>
+                <span className="project-serial">07</span>
                 <span className="project-category-badge">Robotics / Computer Vision</span>
               </div>
               <h3 className="project-name">Autonomous Drone Human Tracking</h3>
@@ -1057,38 +1167,6 @@ export default function App() {
                 </a>
               </div>
             </div>
-
-            {/* Project 6: Task Manager */}
-            <div className="project-card-item">
-              <div className="project-card-header">
-                <span className="project-serial">06</span>
-                <span className="project-category-badge">Mobile App</span>
-              </div>
-              <h3 className="project-name">Task Manager</h3>
-              <p className="project-tagline">"Real-time productivity, synced everywhere."</p>
-              <p className="project-description">
-                Cross-platform mobile app built with Flutter, using Firebase for authentication, backend services, and
-                real-time data sync so tasks stay consistent across devices.
-              </p>
-              <div className="project-chips-container">
-                <span className="p-chip">Flutter</span>
-                <span className="p-chip">Dart</span>
-                <span className="p-chip">Firebase</span>
-                <span className="p-chip">Real-time Sync</span>
-              </div>
-              <div className="project-card-footer">
-                <a
-                  href="https://github.com/Sriram27102003"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="project-github-btn"
-                >
-                  <Icons.Github />
-                  <span>More on GitHub</span>
-                  <Icons.ArrowUpRight />
-                </a>
-              </div>
-            </div>
           </div>
         </section>
 
@@ -1097,7 +1175,7 @@ export default function App() {
             ========================================================= */}
         <section id="skills" className="section-block">
           <div className="section-head">
-            <span className="section-kicker">// 04 . TECHNICAL ARSENAL</span>
+            <span className="section-kicker">04 . TECHNICAL ARSENAL</span>
             <h2 className="section-title">Skills & Technologies</h2>
             <p className="section-desc">
               The tools I use to take products from prototype to production — grouped by where they sit in the stack.
@@ -1135,7 +1213,7 @@ export default function App() {
             ========================================================= */}
         <section id="education" className="section-block">
           <div className="section-head">
-            <span className="section-kicker">// 05 . CREDENTIALS</span>
+            <span className="section-kicker">05 . CREDENTIALS</span>
             <h2 className="section-title">Education & Achievements</h2>
             <p className="section-desc">
               Academic foundation in AI and robotics, put to work on live, production platforms.
@@ -1214,7 +1292,7 @@ export default function App() {
           <div className="contact-hero-card">
             <div className="contact-glow-backdrop"></div>
 
-            <span className="section-kicker">// 06 . GET IN TOUCH</span>
+            <span className="section-kicker">06 . GET IN TOUCH</span>
             <h2 className="contact-main-title">Let's Build Something Exceptional</h2>
             <p className="contact-lead-text">
               I'm open to full-time Software Engineering, Full-Stack, and AI/ML roles — on-site in Bangalore or Chennai, or remote.
@@ -1320,7 +1398,7 @@ export default function App() {
         <div className="footer-inner">
           <div className="footer-left-block">
             <span className="footer-logo">SRIRAM</span>
-            <span className="footer-tag">Software Developer · Full-Stack & Applied AI</span>
+            <span className="footer-tag">Associate Software Engineer · Full-Stack & Applied AI</span>
           </div>
 
           <nav className="footer-center-block" aria-label="Footer">
